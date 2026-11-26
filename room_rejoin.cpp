@@ -28,6 +28,8 @@ using JoinEntityPass = int (__cdecl *)();
 using CapturePlayerState = int (__thiscall *)(void*, void*, int);
 using RestorePlayerState = int (__thiscall *)(void*, const void*);
 using UpdateRestoredFamiliar = int (__thiscall *)(void*);
+using RemovePlayerSaveData = int (__thiscall *)(void*, const SteamId*);
+using PreservePlayerProgress = void (__thiscall *)(void*, const SteamId*);
 using GetMatchmaking = void* (__cdecl *)();
 using GetLobbyOwner = SteamId (__cdecl *)(void*, SteamId);
 using GetLobbyMemberCount = int (__cdecl *)(void*, SteamId);
@@ -38,36 +40,39 @@ using SetLobbyMemberData = void (__cdecl *)(void*, SteamId, const char*, const c
 
 // Verified x86 entry points and call sites in the release EXE.
 constexpr uintptr_t RoomUpdateCallRva = 0x3021BC;
-constexpr uintptr_t RoomUpdateRva = 0x43A330;
-constexpr uintptr_t ProcessJoinsRva = 0x520610;
-constexpr uintptr_t NetUpdateCallRva = 0x56A8CD;
-constexpr uintptr_t NetUpdateRva = 0x51B080;
-constexpr uintptr_t BroadcastInputRva = 0x510B10;
-constexpr uintptr_t StartPendingCallRva = 0x56A57E;
-constexpr uintptr_t StartPendingRva = 0x56F1E0;
-constexpr uintptr_t WriteParityRva = 0x52BF3C;
-constexpr uintptr_t ReadParityRva = 0x52CDBA;
-constexpr uintptr_t RestoreHostCallRva = 0x52D128;
-constexpr uintptr_t RestoreJoinedGameRva = 0x520A60;
-constexpr uintptr_t CaptureSnapshotCallRva = 0x52BAF0;
+constexpr uintptr_t RoomUpdateRva = 0x43A2B0;
+constexpr uintptr_t ProcessJoinsRva = 0x520B10;
+constexpr uintptr_t NetUpdateCallRva = 0x56ADFD;
+constexpr uintptr_t NetUpdateRva = 0x51B580;
+constexpr uintptr_t BroadcastInputRva = 0x511000;
+constexpr uintptr_t StartPendingCallRva = 0x56AAAE;
+constexpr uintptr_t StartPendingRva = 0x56F720;
+constexpr uintptr_t WriteParityRva = 0x52C44C;
+constexpr uintptr_t ReadParityRva = 0x52D2CA;
+constexpr uintptr_t RestoreHostCallRva = 0x52D638;
+constexpr uintptr_t RestoreJoinedGameRva = 0x520F70;
+constexpr uintptr_t CaptureSnapshotCallRva = 0x52C000;
 constexpr uintptr_t CaptureGameStateRva = 0x2FF9A0;
-constexpr uintptr_t GameUpdateCallRva = 0x56AA51;
+constexpr uintptr_t GameUpdateCallRva = 0x56AF81;
 constexpr uintptr_t GameUpdateRva = 0x301950;
-constexpr uintptr_t HostJoinPassCallRva = 0x51D5CF;
-constexpr uintptr_t JoinEntityPassRva = 0x51DA10;
+constexpr uintptr_t HostJoinPassCallRva = 0x51DACF;
+constexpr uintptr_t JoinEntityPassRva = 0x51DF10;
 constexpr uintptr_t GuestJoinPassCallRva = 0x2FC300;
-constexpr uintptr_t CaptureLeavingPlayerCallRva = 0x51464B;
-constexpr uintptr_t CapturePlayerStateRva = 0x3B95F0;
-constexpr uintptr_t RestoreCachedPlayerCallRva = 0x51D1B5;
-constexpr uintptr_t RestorePlayerStateRva = 0x3B7030;
-constexpr uintptr_t RestoreSavedFamiliarsRva = 0x3B8C50;
-constexpr uintptr_t RestoredFamiliarUpdateCallRva = 0x2377AF;
+constexpr uintptr_t CaptureLeavingPlayerCallRva = 0x514B3B;
+constexpr uintptr_t CapturePlayerStateRva = 0x3B9600;
+constexpr uintptr_t RestoreCachedPlayerCallRva = 0x51D6B5;
+constexpr uintptr_t RestorePlayerStateRva = 0x3B7040;
+constexpr uintptr_t RestoreSavedFamiliarsRva = 0x3B8C60;
+constexpr uintptr_t RestoredFamiliarUpdateCallRva = 0x2375BF;
+constexpr uintptr_t RemovePlayerSaveDataCallRva = 0x526664;
+constexpr uintptr_t RemovePlayerSaveDataRva = 0x51CCD0;
+constexpr uintptr_t PreservePlayerProgressRva = 0x51CB30;
 // Global MT19937 used for the frame checksum. The join message carries it.
-constexpr uintptr_t GlobalRngStateRva = 0x89FC20;
-constexpr uintptr_t GlobalRngIndexRva = 0x85C454;
+constexpr uintptr_t GlobalRngStateRva = 0x8A0D20;
+constexpr uintptr_t GlobalRngIndexRva = 0x85D454;
 constexpr size_t GlobalRngWords = 624;
-constexpr uintptr_t CurrentLobbyRva = 0x89EA4C;
-constexpr uintptr_t LobbySteamVtableRva = 0x7C2388;
+constexpr uintptr_t CurrentLobbyRva = 0x89FB4C;
+constexpr uintptr_t LobbySteamVtableRva = 0x7C3420;
 constexpr size_t LobbySteamId = 0x10;
 
 constexpr size_t GameStartingRoomIndex = 99024;
@@ -156,6 +161,7 @@ Log logEvent;
 Room sourceRoom{};
 RejoinReplay replay{};
 SteamId advertisedLobby;
+SteamId advertisedLobbyOwner;
 bool writingRoomSnapshot;
 bool loadingRoomSnapshot;
 SharedResources stagedResources;
@@ -357,18 +363,74 @@ namespace {
 
 void AdvertiseRoomRejoin() {
     const SteamId lobby = CurrentSteamLobby(image);
-    if (!lobby || lobby == advertisedLobby) {
-        advertisedLobby = lobby;
+    if (lobby != advertisedLobby) {
+        advertisedLobby = 0;
+        advertisedLobbyOwner = 0;
+    }
+    if (!lobby || (lobby == advertisedLobby && advertisedLobbyOwner)) {
         return;
     }
     const auto getMatchmaking = SteamExport<GetMatchmaking>("SteamAPI_SteamMatchmaking_v009");
     const auto getData = SteamExport<GetLobbyData>("SteamAPI_ISteamMatchmaking_GetLobbyData");
     const auto setData = SteamExport<SetLobbyMemberData>("SteamAPI_ISteamMatchmaking_SetLobbyMemberData");
+    const auto getOwner = SteamExport<GetLobbyOwner>("SteamAPI_ISteamMatchmaking_GetLobbyOwner");
     void* matchmaking = getMatchmaking ? getMatchmaking() : nullptr;
     const char* visibility = matchmaking && getData ? getData(matchmaking, lobby, "visibility") : nullptr;
     if (visibility && (std::strcmp(visibility, "0") == 0 || std::strcmp(visibility, "1") == 0) && setData) {
-        setData(matchmaking, lobby, CapabilityKey, BetterCoop::Version);
-        advertisedLobby = lobby;
+        if (lobby != advertisedLobby) {
+            setData(matchmaking, lobby, CapabilityKey, BetterCoop::Version);
+            advertisedLobby = lobby;
+        }
+        advertisedLobbyOwner = getOwner ? getOwner(matchmaking, lobby) : 0;
+    }
+}
+
+bool IsActiveLocalHostProfile(const void* manager, SteamId player) {
+    if (!player || player != advertisedLobbyOwner || !advertisedLobby ||
+        CurrentSteamLobby(image) != advertisedLobby) {
+        return false;
+    }
+    const auto app = *At<const uint8_t**>(AppRva);
+    const auto game = *At<const void**>(GameRva);
+    if (!app || app + AppNetManager != manager || !game || Read<int>(game) <= 0 ||
+        Read<unsigned>(app, 8) != 2 || !Read<uint8_t>(app, AppOnlineRun)) {
+        return false;
+    }
+    constexpr size_t rosterEntrySize = 20;
+    const auto begin = Read<uintptr_t>(app, AppRoster);
+    const auto end = Read<uintptr_t>(app, AppRoster + 4);
+    if (!begin || end < begin || end - begin > 8 * rosterEntrySize ||
+        (end - begin) % rosterEntrySize != 0) {
+        return false;
+    }
+    for (auto entry = begin; entry != end; entry += rosterEntrySize) {
+        const auto profile = Read<const void*>(reinterpret_cast<const void*>(entry), 4);
+        if (profile && (Read<uint8_t>(profile) & 1) != 0 && Read<SteamId>(profile, 8) == player) {
+            return true;
+        }
+    }
+    return false;
+}
+
+int __fastcall OnRemovePlayerSaveData(void* manager, unsigned modification, const SteamId* player) {
+    constexpr unsigned disconnected = 2;
+    if (!logEvent || modification != disconnected || !player || !IsActiveLocalHostProfile(manager, *player)) {
+        return At<RemovePlayerSaveData>(RemovePlayerSaveDataRva)(manager, player);
+    }
+    // The game keeps this host in the active roster during lobby replacement.
+    // Commit progress as usual and keep the entry the next join will need.
+    At<PreservePlayerProgress>(PreservePlayerProgressRva)(manager, player);
+    logEvent(0, "room_rejoin_host_save_data", "kept_on_lobby_disconnect",
+             Read<unsigned>(manager, NetFrame), -1, -1);
+    return 0;
+}
+
+__declspec(naked) void OnLobbyDepartureSaveData() {
+    __asm {
+        // This call site holds the lobby modification in EBX. The native
+        // callee and our fastcall handler both pop the one stack argument.
+        mov edx, ebx
+        jmp OnRemovePlayerSaveData
     }
 }
 
@@ -1137,6 +1199,8 @@ bool EnableRoomRejoin(Log logger, bool replaceExisting) {
         {ReadParityRva, reinterpret_cast<uintptr_t>(OnReadParity), 7, {0x0F, 0xB6, 0x4D, 0xF3, 0x83, 0xE1, 0x01}},
         RedirectCall(CaptureLeavingPlayerCallRva, CapturePlayerStateRva, reinterpret_cast<uintptr_t>(OnCaptureLeavingPlayer)),
         RedirectCall(RestoreCachedPlayerCallRva, RestorePlayerStateRva, reinterpret_cast<uintptr_t>(OnRestoreCachedPlayer)),
+        RedirectCall(RemovePlayerSaveDataCallRva, RemovePlayerSaveDataRva,
+                     reinterpret_cast<uintptr_t>(OnLobbyDepartureSaveData)),
         {RestoredFamiliarUpdateCallRva, reinterpret_cast<uintptr_t>(OnRestoredFamiliarUpdate), 5,
             {0x8B, 0xCF, 0xFF, 0x50, 0x0C}},
     };

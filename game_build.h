@@ -7,9 +7,9 @@
 
 namespace IsaacRelease {
 
-inline constexpr uintptr_t AppRva = 0x89A094;
-inline constexpr uintptr_t GameRva = 0x8994F8;
-inline constexpr uintptr_t GameLogRva = 0x62A590;
+inline constexpr uintptr_t AppRva = 0x89B194;
+inline constexpr uintptr_t GameRva = 0x89A5F8;
+inline constexpr uintptr_t GameLogRva = 0x62AC20;
 inline constexpr size_t AppOnlineRun = 308548;
 inline constexpr size_t AppRoster = 308552;
 inline constexpr size_t AppNetManager = 308904;
@@ -30,14 +30,14 @@ inline bool MatchesLoadedImage(uintptr_t image) {
     }
     const auto nt = reinterpret_cast<const IMAGE_NT_HEADERS32*>(image + dos->e_lfanew);
     return nt->Signature == IMAGE_NT_SIGNATURE && nt->FileHeader.Machine == IMAGE_FILE_MACHINE_I386 &&
-        nt->FileHeader.TimeDateStamp == 0x6B01D5E1 && nt->OptionalHeader.Magic == IMAGE_NT_OPTIONAL_HDR32_MAGIC &&
-        nt->OptionalHeader.SizeOfImage == 0x953000;
+        nt->FileHeader.TimeDateStamp == 0x6B0775BF && nt->OptionalHeader.Magic == IMAGE_NT_OPTIONAL_HDR32_MAGIC &&
+        nt->OptionalHeader.SizeOfImage == 0x954000;
 }
 
 inline bool MatchesGameFile(const wchar_t* path) {
-    constexpr BYTE expected[] = {0x02, 0x4e, 0xd7, 0x30, 0x0f, 0xbe, 0xd8, 0xb6,
-        0x5a, 0xfa, 0x1f, 0xdd, 0x1e, 0x36, 0xf2, 0x0b, 0x44, 0x6e, 0xde, 0x65,
-        0xdc, 0xdd, 0xa0, 0xc8, 0x37, 0x5d, 0x04, 0x23, 0xaa, 0x9f, 0x07, 0x8d};
+    constexpr BYTE expected[] = {0xc8, 0x33, 0x7b, 0x95, 0x7b, 0x78, 0x05, 0xae,
+        0xe1, 0xea, 0xc0, 0xc4, 0x9c, 0xc7, 0xa8, 0xea, 0x7b, 0xa2, 0xe1, 0x95,
+        0xc7, 0xf8, 0x4a, 0x0a, 0xb4, 0x10, 0x51, 0x40, 0x6d, 0xf9, 0x42, 0x6a};
     const HANDLE file = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr,
                                     OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file == INVALID_HANDLE_VALUE) {
