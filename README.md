@@ -22,6 +22,12 @@
 
 Для входа через дверь у обоих игроков должна стоять одна версия мода. v24 рассчитана на Steam-сборку Repentance+ с SHA-256 `isaac-ng.exe`, начинающимся на `C8337B95`. Для сборки `024ED730` используйте v23. Для сборки (`11467365`) используйте v20. Для beta/J460 используйте v19. Если после обновления Steam изменится `isaac-ng.exe`, мод покажет предупреждение и отключит свои функции. Для удаления мода уберите его `winmm.dll` из папки игры.
 
+### Диагностика фризов
+
+Добавьте `-NetTrace` в параметры запуска Steam обоих игроков. Его можно использовать отдельно или вместе с остальными параметрами мода. После игры пришлите с обоих ПК последние папки из `tools/IsaacNetDiag/net-trace`. Успешный запуск отмечается строкой `net_trace_ready` в `log.txt`.
+
+По номеру кадра и поколению забега можно сопоставить упаковку кадра, результат передачи сетевому слою, получение и итог обработки. `wait_input` отмечает, какого игрока ждёт симуляция, а `has_frame` показывает, есть ли нужный кадр в его буфере. `input_processed` с `result=0` означает, что кадр не был добавлен при этом вызове. Например, игра могла получить дубликат или отложить кадр. `trace_rows_lost` отмечает пропуск строк самой диагностики. Для каждой сессии хранятся два файла по 64 МиБ с циклической перезаписью. В них нет SteamID, IP-адресов и содержимого ввода.
+
 ### Как вернуться на том же этаже
 
 1. Второй игрок снова входит в приватное лобби или лобби для друзей и ждёт.
@@ -67,6 +73,12 @@
 | Host resuming a saved run | `-RoomRejoin -ResumeOnline` |
 
 Both players need the same version of the mod for room rejoin. v24 targets the Steam build of Repentance+ whose `isaac-ng.exe` SHA-256 starts with `C8337B95`. Use v23 for build `024ED730`. Use v20 for build (`11467365`). Use v19 for beta/J460. If a Steam update changes `isaac-ng.exe`, the mod displays a warning and disables its features. To uninstall the mod, remove its `winmm.dll` from the game folder.
+
+### Diagnosing freezes
+
+Add `-NetTrace` to both players' Steam launch options. It works on its own or alongside the other flags. After playing, collect the latest folders from `tools/IsaacNetDiag/net-trace` on both PCs. `net_trace_ready` in `log.txt` confirms that tracing started.
+
+Use the frame and run generation to match serialization, the result of handing the message to the network backend, dequeueing, and processing. `wait_input` shows which player the simulation is waiting for, and `has_frame` shows whether that player's buffer contains the requested frame. `input_processed` with `result=0` means the frame was not inserted on that call. The game may have seen a duplicate or deferred the frame. `trace_rows_lost` reports missing diagnostic rows. Each session retains two rotating 64 MiB files. They contain no Steam IDs, IP addresses, or raw player input.
 
 ### Rejoining on the same floor
 

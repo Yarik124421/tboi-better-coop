@@ -10,6 +10,7 @@
 
 using OnlineEvent = void (*)(uint64_t, const char*, const char*, unsigned, int, int);
 bool EnableRoomRejoin(OnlineEvent logger, bool replaceExisting);
+const char* EnableNetTrace(uintptr_t gameImage);
 void EnableOnlineCheckpoint(OnlineEvent logger, bool resume);
 
 namespace {
@@ -41,6 +42,7 @@ struct LaunchOptions {
     bool roomRejoin;
     bool saveOnline;
     bool resumeOnline;
+    bool netTrace;
 };
 
 LaunchOptions ParseLaunchOptions(int count, wchar_t* const* arguments) {
@@ -50,6 +52,7 @@ LaunchOptions ParseLaunchOptions(int count, wchar_t* const* arguments) {
         options.roomRejoin |= _wcsicmp(arg, L"-RoomRejoin") == 0;
         options.saveOnline |= _wcsicmp(arg, L"-SaveOnline") == 0;
         options.resumeOnline |= _wcsicmp(arg, L"-ResumeOnline") == 0;
+        options.netTrace |= _wcsicmp(arg, L"-NetTrace") == 0;
     }
     return options;
 }
@@ -70,7 +73,7 @@ BOOL CALLBACK InitializeFeatures(PINIT_ONCE, PVOID, PVOID*) {
     }
     const auto options = ParseLaunchOptions(count, arguments);
     LocalFree(arguments);
-    if (!options.roomRejoin && !options.saveOnline && !options.resumeOnline) {
+    if (!options.roomRejoin && !options.saveOnline && !options.resumeOnline && !options.netTrace) {
         return TRUE;
     }
 
@@ -85,12 +88,17 @@ BOOL CALLBACK InitializeFeatures(PINIT_ONCE, PVOID, PVOID*) {
     }
     const auto image = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
     if (!IsaacRelease::MatchesLoadedImage(image) || !IsaacRelease::MatchesGameFile(path)) {
-        MessageBoxW(nullptr, L"This Isaac build is not supported by Room Rejoin. The game will start without the mod.",
-                    L"Isaac Room Rejoin", MB_OK | MB_ICONWARNING);
+        MessageBoxW(nullptr, L"This Isaac build is not supported by Better Coop. The game will start without the mod.",
+                    L"Better Coop", MB_OK | MB_ICONWARNING);
         return TRUE;
     }
     if (options.roomRejoin) {
         EnableRoomRejoin(GameLogEvent, false);
+    }
+    if (options.netTrace) {
+        const char* failure = EnableNetTrace(image);
+        GameLogEvent(0, failure ? "net_trace_unavailable" : "net_trace_ready",
+                     failure ? failure : "tools/IsaacNetDiag/net-trace", 0, -1, -1);
     }
     if (options.saveOnline || options.resumeOnline) {
         EnableOnlineCheckpoint(GameLogEvent, options.resumeOnline);
