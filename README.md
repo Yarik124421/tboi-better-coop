@@ -20,7 +20,15 @@
 | Второй игрок с возвратом через дверь | `-RoomRejoin` |
 | Хост продолжает сохранённый забег | `-RoomRejoin -ResumeOnline` |
 
-Для входа через дверь у обоих игроков должна стоять одна версия мода. v24 рассчитана на Steam-сборку Repentance+ с SHA-256 `isaac-ng.exe`, начинающимся на `C8337B95`. Для сборки `024ED730` используйте v23. Для сборки (`11467365`) используйте v20. Для beta/J460 используйте v19. Если после обновления Steam изменится `isaac-ng.exe`, мод покажет предупреждение и отключит свои функции. Для удаления мода уберите его `winmm.dll` из папки игры.
+Для входа через дверь у обоих игроков должна стоять одна версия мода. v26 рассчитана на Steam-сборку Repentance+ с SHA-256 `isaac-ng.exe`, начинающимся на `C8337B95`. Для сборки `024ED730` используйте v23. Для сборки (`11467365`) используйте v20. Для beta/J460 используйте v19. Если после обновления Steam изменится `isaac-ng.exe`, мод покажет предупреждение и отключит свои функции. Для удаления мода уберите его `winmm.dll` из папки игры.
+
+### Hat trick! в сетевом коопе
+
+Фикс включён по умолчанию. Чтобы отключить его, добавьте `-DisableHatTrickOnline` в параметры запуска Steam. Она открывается на очередной победе, если штатная серия сетевых побед достигла трёх и вы участвовали с начала этого забега. Учитываются победы, которые игра записывает в эту серию. Серии дневных забегов и обычные одиночные серии ведутся отдельно.
+
+### Серии в онлайн-Daily
+
+После завершённого рейтингового онлайн-Daily победа сбрасывает личную серию поражений, а поражение сбрасывает серию побед. `BEST STREAK` обновляется, когда текущая серия побед превышает личный рекорд. Фикс включён по умолчанию и применяется на каждом клиенте при переносе нового результата в личное сохранение.
 
 ### Диагностика фризов
 
@@ -40,7 +48,7 @@
 2. Чтобы продолжить, хост перезапускает игру с `-RoomRejoin -ResumeOnline`, создаёт приватное лобби или лобби для друзей, приглашает того же игрока и запускает забег через меню лобби.
 3. `-ResumeOnline` также включает сохранение при следующем выходе. Для нового забега замените его на `-SaveOnline`.
 
-У хоста есть один слот чекпоинта в `tools/IsaacNetDiag/saves/online-run.ind` относительно папки игры. v24 читает файлы чекпоинтов v20 и v19. Продолжение забега, сохранённого в beta/J460, в release ещё не проверено вдвоём. Новое успешное сохранение заменяет предыдущее. Продолжение чекпоинта на новой сборке игры ещё требует проверки вдвоём.
+У хоста есть один слот чекпоинта в `tools/IsaacNetDiag/saves/online-run.ind` относительно папки игры. v26 читает файлы чекпоинтов v25, v24, v20 и v19. Продолжение забега, сохранённого в beta/J460, в release ещё не проверено вдвоём. Новое успешное сохранение заменяет предыдущее. Продолжение чекпоинта на новой сборке игры ещё требует проверки вдвоём.
 
 ### Известные ограничения
 
@@ -72,7 +80,15 @@
 | Second player using room rejoin | `-RoomRejoin` |
 | Host resuming a saved run | `-RoomRejoin -ResumeOnline` |
 
-Both players need the same version of the mod for room rejoin. v24 targets the Steam build of Repentance+ whose `isaac-ng.exe` SHA-256 starts with `C8337B95`. Use v23 for build `024ED730`. Use v20 for build (`11467365`). Use v19 for beta/J460. If a Steam update changes `isaac-ng.exe`, the mod displays a warning and disables its features. To uninstall the mod, remove its `winmm.dll` from the game folder.
+Both players need the same version of the mod for room rejoin. v26 targets the Steam build of Repentance+ whose `isaac-ng.exe` SHA-256 starts with `C8337B95`. Use v23 for build `024ED730`. Use v20 for build (`11467365`). Use v19 for beta/J460. If a Steam update changes `isaac-ng.exe`, the mod displays a warning and disables its features. To uninstall the mod, remove its `winmm.dll` from the game folder.
+
+### Hat trick! in online co-op
+
+The fix is enabled by default. Add `-DisableHatTrickOnline` to the Steam launch options to turn it off. It unlocks after a counted win when the game's online winning streak reaches at least three and you were present from the start of that run. Daily Run and regular offline streaks are tracked separately.
+
+### Online Daily streaks
+
+After a finished ranked Online Daily, a win resets the player's loss streak and a loss resets their win streak. `BEST STREAK` updates when the current win streak exceeds the player's personal record. The fix is enabled by default and runs on each client when the new result is merged into their save.
 
 ### Diagnosing freezes
 
@@ -92,7 +108,7 @@ Use the frame and run generation to match serialization, the result of handing t
 2. To resume, the host restarts the game with `-RoomRejoin -ResumeOnline`, opens a private or friends-only lobby, invites the same player, and starts the run from the lobby.
 3. `-ResumeOnline` also enables saving the next time the host exits. Switch to `-SaveOnline` to start a new run.
 
-The host has one checkpoint slot at `tools/IsaacNetDiag/saves/online-run.ind` inside the game folder. v24 reads checkpoint files from v20 and v19. Resuming a beta/J460 run on release still needs a two-player test. Each successful save replaces the previous checkpoint. Resuming an existing checkpoint on the new game build still needs a two-player test.
+The host has one checkpoint slot at `tools/IsaacNetDiag/saves/online-run.ind` inside the game folder. v26 reads checkpoint files from v25, v24, v20, and v19. Resuming a beta/J460 run on release still needs a two-player test. Each successful save replaces the previous checkpoint. Resuming an existing checkpoint on the new game build still needs a two-player test.
 
 ### Known limitations
 

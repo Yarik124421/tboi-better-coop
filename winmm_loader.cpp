@@ -11,6 +11,8 @@
 using OnlineEvent = void (*)(uint64_t, const char*, const char*, unsigned, int, int);
 bool EnableRoomRejoin(OnlineEvent logger, bool replaceExisting);
 const char* EnableNetTrace(uintptr_t gameImage);
+bool EnableHatTrickOnline(uintptr_t gameImage);
+bool EnableDailyStreakFix(uintptr_t gameImage, OnlineEvent logger);
 void EnableOnlineCheckpoint(OnlineEvent logger, bool resume);
 
 namespace {
@@ -43,6 +45,7 @@ struct LaunchOptions {
     bool saveOnline;
     bool resumeOnline;
     bool netTrace;
+    bool disableHatTrickOnline;
 };
 
 LaunchOptions ParseLaunchOptions(int count, wchar_t* const* arguments) {
@@ -53,6 +56,7 @@ LaunchOptions ParseLaunchOptions(int count, wchar_t* const* arguments) {
         options.saveOnline |= _wcsicmp(arg, L"-SaveOnline") == 0;
         options.resumeOnline |= _wcsicmp(arg, L"-ResumeOnline") == 0;
         options.netTrace |= _wcsicmp(arg, L"-NetTrace") == 0;
+        options.disableHatTrickOnline |= _wcsicmp(arg, L"-DisableHatTrickOnline") == 0;
     }
     return options;
 }
@@ -73,9 +77,6 @@ BOOL CALLBACK InitializeFeatures(PINIT_ONCE, PVOID, PVOID*) {
     }
     const auto options = ParseLaunchOptions(count, arguments);
     LocalFree(arguments);
-    if (!options.roomRejoin && !options.saveOnline && !options.resumeOnline && !options.netTrace) {
-        return TRUE;
-    }
 
     wchar_t path[MAX_PATH];
     const DWORD length = GetModuleFileNameW(nullptr, path, _countof(path));
@@ -94,6 +95,14 @@ BOOL CALLBACK InitializeFeatures(PINIT_ONCE, PVOID, PVOID*) {
     }
     if (options.roomRejoin) {
         EnableRoomRejoin(GameLogEvent, false);
+    }
+    const bool dailyStreakEnabled = EnableDailyStreakFix(image, GameLogEvent);
+    GameLogEvent(0, dailyStreakEnabled ? "daily_streak_ready" : "daily_streak_unavailable",
+                 dailyStreakEnabled ? "shared_progress_merge" : "unexpected_merge_bytes", 0, -1, -1);
+    if (!options.disableHatTrickOnline) {
+        const bool enabled = EnableHatTrickOnline(image);
+        GameLogEvent(0, enabled ? "hat_trick_online_ready" : "hat_trick_online_unavailable",
+                     enabled ? "online_win_streak" : "unexpected_call_bytes", 0, -1, -1);
     }
     if (options.netTrace) {
         const char* failure = EnableNetTrace(image);
