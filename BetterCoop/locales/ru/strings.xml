@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<strings>
+  <string table="main" category="Default" key="INPUT_DESCRIPTIONS" text="Показать или скрыть описания:" />
+  <string table="main" category="Default" key="ITEM_INFO_UNIDENTIFIED" text="Подбери этот предмет один раз, чтобы узнать его свойства" />
+  <string table="main" category="Default" key="ITEM_INFO_UNIDENTIFIED_PILL" text="Неизвестная таблетка" />
+  <string table="main" category="Default" key="ITEM_INFO_UNIDENTIFIED_TAROT_CARD" text="Карта Таро" />
+  <string table="main" category="Default" key="ITEM_INFO_UNIDENTIFIED_PLAYING_CARD" text="Игральная карта" />
+  <string table="main" category="Default" key="ITEM_INFO_UNIDENTIFIED_RUNE" text="Руна" />
+  <string table="main" category="Default" key="ITEM_INFO_UNIDENTIFIED_CARD" text="Карта" />
+  <string table="main" category="Descriptions" key="DESC_FLIP_RESULT" text="Превращается в" />
+  <string table="main" category="Descriptions" key="DESC_SPINDOWN_RESULT" text="При перебросе даёт" />
+</strings>

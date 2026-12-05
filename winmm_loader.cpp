@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <cwchar>
+#include <string>
 #include "game_build.h"
 
 using OnlineEvent = void (*)(uint64_t, const char*, const char*, unsigned, int, int);
@@ -14,6 +15,7 @@ const char* EnableNetTrace(uintptr_t gameImage);
 bool EnableHatTrickOnline(uintptr_t gameImage);
 bool EnableDailyStreakFix(uintptr_t gameImage, OnlineEvent logger);
 void EnableOnlineCheckpoint(OnlineEvent logger, bool resume);
+bool EnableLocalization(uintptr_t image, const wchar_t* gamePath, std::wstring_view forcedLocale);
 
 namespace {
 
@@ -46,6 +48,7 @@ struct LaunchOptions {
     bool resumeOnline;
     bool netTrace;
     bool disableHatTrickOnline;
+    std::wstring language;
 };
 
 LaunchOptions ParseLaunchOptions(int count, wchar_t* const* arguments) {
@@ -57,6 +60,9 @@ LaunchOptions ParseLaunchOptions(int count, wchar_t* const* arguments) {
         options.resumeOnline |= _wcsicmp(arg, L"-ResumeOnline") == 0;
         options.netTrace |= _wcsicmp(arg, L"-NetTrace") == 0;
         options.disableHatTrickOnline |= _wcsicmp(arg, L"-DisableHatTrickOnline") == 0;
+        if (_wcsnicmp(arg, L"-Language=", 10) == 0) {
+            options.language = arg + 10;
+        }
     }
     return options;
 }
@@ -93,6 +99,7 @@ BOOL CALLBACK InitializeFeatures(PINIT_ONCE, PVOID, PVOID*) {
                     L"Better Coop", MB_OK | MB_ICONWARNING);
         return TRUE;
     }
+    EnableLocalization(image, path, options.language);
     if (options.roomRejoin) {
         EnableRoomRejoin(GameLogEvent, false);
     }

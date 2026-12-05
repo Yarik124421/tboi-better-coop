@@ -24,7 +24,7 @@ jobs:
 
       - name: Package the mod
         shell: pwsh
-        run: Compress-Archive -LiteralPath 'build/winmm.dll', 'README.md' -DestinationPath 'build/TBOI-Better-Coop-win32.zip'
+        run: Compress-Archive -LiteralPath 'build/winmm.dll', 'README.md', 'LOCALIZATION.md', 'BetterCoop' -DestinationPath 'build/TBOI-Better-Coop-win32.zip'
 
       - name: Publish GitHub Release
         shell: pwsh

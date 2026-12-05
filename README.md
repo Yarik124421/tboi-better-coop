@@ -20,7 +20,21 @@
 | Второй игрок с возвратом через дверь | `-RoomRejoin` |
 | Хост продолжает сохранённый забег | `-RoomRejoin -ResumeOnline` |
 
-Для входа через дверь у обоих игроков должна стоять одна версия мода. v26 рассчитана на Steam-сборку Repentance+ с SHA-256 `isaac-ng.exe`, начинающимся на `C8337B95`. Для сборки `024ED730` используйте v23. Для сборки (`11467365`) используйте v20. Для beta/J460 используйте v19. Если после обновления Steam изменится `isaac-ng.exe`, мод покажет предупреждение и отключит свои функции. Для удаления мода уберите его `winmm.dll` из папки игры.
+Для входа через дверь у обоих игроков должна стоять одна версия мода. v27 рассчитана на Steam-сборку Repentance+ с SHA-256 `isaac-ng.exe`, начинающимся на `C8337B95`. Для сборки `024ED730` используйте v23. Для сборки (`11467365`) используйте v20. Для beta/J460 используйте v19. Если после обновления Steam изменится `isaac-ng.exe`, мод покажет предупреждение и отключит свои функции. Для удаления мода уберите его `winmm.dll` из папки игры.
+
+### Переведённые описания предметов
+
+Добавьте `-Language=ru` к параметрам запуска Steam. Вместо `ru` подойдут и другие языки EID: `uk`, `de`, `es`, `fr`, `it`, `pl`, `pt-br`, `cs`, `ro`, `tr`, `vi`, `ja`, `ko`, `zh-cn`, а также `bg`, `el`, `nl` и `pt` с неполными таблицами. Меню игры для языков, которых в ней нет, остаётся на русском (`uk`, `bg`) или английском. [Полный список](LOCALIZATION.md#коды-языков)
+
+**Перевод описаний работает только с установленным модом [External Item Descriptions](https://steamcommunity.com/sharedfiles/filedetails/?id=836319872) (EID).** Better Coop не содержит своих переводов предметов, а берёт тексты из EID. Без EID параметр `-Language` меняет только язык меню, а описания остаются штатными.
+
+Если EID установлен в папке `mods`, Better Coop прочитает таблицы выбранного языка и покажет описания во встроенных подсказках в комнате и в разделе **My Stuff**, в том числе в онлайне. Включать EID в меню модов для этого не нужно. Параметр **Item Descriptions** в настройках самой игры должен быть включён. Условия открытия подсказок остаются штатными. Клавиша **F8** переключает описания между переводом EID и штатным текстом игры для сравнения. Переключение действует только у вас и не влияет на забег.
+
+Папка **BetterCoop** из архива переводит строки Repentance+, которых нет в русской таблице игры: неопознанные предметы и результаты Flip и Spindown. [Формат языкового пакета](LOCALIZATION.md) · [External Item Descriptions в Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=836319872)
+
+### Благодарности
+
+Отдельное спасибо всем разработчикам и переводчикам [External Item Descriptions](https://github.com/wofsauge/External-Item-Descriptions). Все переведённые описания предметов в Better Coop — их работа. Если описания вам пригодились, поставьте EID лайк в Steam Workshop.
 
 ### Hat trick! в сетевом коопе
 
@@ -48,7 +62,7 @@
 2. Чтобы продолжить, хост перезапускает игру с `-RoomRejoin -ResumeOnline`, создаёт приватное лобби или лобби для друзей, приглашает того же игрока и запускает забег через меню лобби.
 3. `-ResumeOnline` также включает сохранение при следующем выходе. Для нового забега замените его на `-SaveOnline`.
 
-У хоста есть один слот чекпоинта в `tools/IsaacNetDiag/saves/online-run.ind` относительно папки игры. v26 читает файлы чекпоинтов v25, v24, v20 и v19. Продолжение забега, сохранённого в beta/J460, в release ещё не проверено вдвоём. Новое успешное сохранение заменяет предыдущее. Продолжение чекпоинта на новой сборке игры ещё требует проверки вдвоём.
+У хоста есть один слот чекпоинта в `tools/IsaacNetDiag/saves/online-run.ind` относительно папки игры. v27 читает файлы чекпоинтов v26, v25, v24, v20 и v19. Продолжение забега, сохранённого в beta/J460, в release ещё не проверено вдвоём. Новое успешное сохранение заменяет предыдущее. Продолжение чекпоинта на новой сборке игры ещё требует проверки вдвоём.
 
 ### Известные ограничения
 
@@ -80,7 +94,21 @@
 | Second player using room rejoin | `-RoomRejoin` |
 | Host resuming a saved run | `-RoomRejoin -ResumeOnline` |
 
-Both players need the same version of the mod for room rejoin. v26 targets the Steam build of Repentance+ whose `isaac-ng.exe` SHA-256 starts with `C8337B95`. Use v23 for build `024ED730`. Use v20 for build (`11467365`). Use v19 for beta/J460. If a Steam update changes `isaac-ng.exe`, the mod displays a warning and disables its features. To uninstall the mod, remove its `winmm.dll` from the game folder.
+Both players need the same version of the mod for room rejoin. v27 targets the Steam build of Repentance+ whose `isaac-ng.exe` SHA-256 starts with `C8337B95`. Use v23 for build `024ED730`. Use v20 for build (`11467365`). Use v19 for beta/J460. If a Steam update changes `isaac-ng.exe`, the mod displays a warning and disables its features. To uninstall the mod, remove its `winmm.dll` from the game folder.
+
+### Translated item descriptions
+
+Add `-Language=ru` to the Steam launch options. Other EID languages work in place of `ru`: `uk`, `de`, `es`, `fr`, `it`, `pl`, `pt-br`, `cs`, `ro`, `tr`, `vi`, `ja`, `ko`, `zh-cn`, plus `bg`, `el`, `nl`, and `pt` with partial tables. For languages the game lacks, menus stay in Russian (`uk`, `bg`) or English. [Full list](LOCALIZATION.md#language-codes)
+
+**Translated descriptions require the [External Item Descriptions](https://steamcommunity.com/sharedfiles/filedetails/?id=836319872) (EID) mod.** Better Coop ships no item translations of its own and takes all description text from EID. Without EID, `-Language` only changes the menu language and descriptions stay native.
+
+If EID is installed in the game's `mods` directory, Better Coop reads the selected language's data tables and displays them in built-in room tooltips and **My Stuff**, including online. EID can stay disabled in the Mods menu. Keep the game's **Item Descriptions** setting enabled. The game's description unlock rules still apply. Press **F8** to switch descriptions between the EID translation and the game's native text for comparison. The switch is local and does not affect the run.
+
+The **BetterCoop** folder from the ZIP translates Repentance+ strings missing from the game's Russian table: unidentified items and Flip and Spindown results. [Language pack format](LOCALIZATION.md#english) · [External Item Descriptions on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=836319872)
+
+### Credits
+
+Special thanks to all developers and translators of [External Item Descriptions](https://github.com/wofsauge/External-Item-Descriptions). Every translated item description in Better Coop is their work. If you find them useful, consider rating EID on the Steam Workshop.
 
 ### Hat trick! in online co-op
 
@@ -108,7 +136,7 @@ Use the frame and run generation to match serialization, the result of handing t
 2. To resume, the host restarts the game with `-RoomRejoin -ResumeOnline`, opens a private or friends-only lobby, invites the same player, and starts the run from the lobby.
 3. `-ResumeOnline` also enables saving the next time the host exits. Switch to `-SaveOnline` to start a new run.
 
-The host has one checkpoint slot at `tools/IsaacNetDiag/saves/online-run.ind` inside the game folder. v26 reads checkpoint files from v25, v24, v20, and v19. Resuming a beta/J460 run on release still needs a two-player test. Each successful save replaces the previous checkpoint. Resuming an existing checkpoint on the new game build still needs a two-player test.
+The host has one checkpoint slot at `tools/IsaacNetDiag/saves/online-run.ind` inside the game folder. v27 reads checkpoint files from v26, v25, v24, v20, and v19. Resuming a beta/J460 run on release still needs a two-player test. Each successful save replaces the previous checkpoint. Resuming an existing checkpoint on the new game build still needs a two-player test.
 
 ### Known limitations
 
