@@ -7,9 +7,12 @@
 #include <cstring>
 #include <cwchar>
 #include "call_patch.h"
+#include "net_diagnostics.h"
 #include "game_build.h"
 
 namespace {
+
+HANDLE wireOnline;
 
 using namespace IsaacRelease;
 constexpr uintptr_t CreateMessageRva = 0x643840;
@@ -368,6 +371,10 @@ char __fastcall OnAdvance(void* manager, void*) {
         wait = {};
         return At<AdvanceFrame>(AdvanceFrameRva)(manager);
     }
+    static bool wireSignaled;
+    if (wireOnline && !wireSignaled) {
+        wireSignaled = SetEvent(wireOnline) != FALSE;
+    }
     const auto now = NowUs();
     if (lastUpdate && before.generation == previous.generation && before.frame >= previous.frame &&
         now - lastUpdate >= FreezeUs) {
@@ -441,7 +448,8 @@ bool MakeTraceDirectory() {
 
 }
 
-const char* EnableNetTrace(uintptr_t gameImage) {
+const char* EnableNetTrace(uintptr_t gameImage, const wchar_t* gameFile, bool wireTrace,
+                           const std::wstring& udpProbe) {
     image = gameImage;
     LARGE_INTEGER frequency, counter;
     FILETIME time;
@@ -475,12 +483,21 @@ const char* EnableNetTrace(uintptr_t gameImage) {
     const auto worker = reinterpret_cast<HANDLE>(thread);
     SetThreadPriority(worker, THREAD_PRIORITY_BELOW_NORMAL);
     CloseHandle(worker);
+    // Optional diagnostics share the same session folder and UTC timeline.
+    if (wireTrace) {
+        wireOnline = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    }
     const bool installed = InstallCallPatches(image, patches);
     recording.store(installed, std::memory_order_release);
     SetEvent(startWriter);
     if (!installed) {
+        if (wireOnline) {
+            CloseHandle(wireOnline);
+            wireOnline = nullptr;
+        }
         return "unexpected_call_bytes";
     }
     Record({NowUs(), "trace_started"});
+    StartNetworkDiagnostics(gameFile, traceDirectory, wireTrace, wireOnline, udpProbe);
     return nullptr;
 }

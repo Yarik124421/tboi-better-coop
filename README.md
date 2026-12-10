@@ -44,11 +44,37 @@
 
 После завершённого рейтингового онлайн-Daily победа сбрасывает личную серию поражений, а поражение сбрасывает серию побед. `BEST STREAK` обновляется, когда текущая серия побед превышает личный рекорд. Фикс включён по умолчанию и применяется на каждом клиенте при переносе нового результата в личное сохранение.
 
+### Два The Forgotten в коопе
+
+Когда оба The Forgotten находятся в форме души, возвращение первого игрока в тело может передвинуть костяное тело второго. Better Coop по умолчанию ограничивает перенос телом того игрока, который переключился. Для совместной игры используйте одну и ту же сборку и настройку фикса у обоих игроков. Чтобы отключить его, добавьте `-DisableForgottenSoulFix` в параметры запуска Steam. В `log.txt` ищите `forgotten_soul_fix_ready` для включённого исправления или `forgotten_soul_fix_disabled` для отключённого.
+
 ### Диагностика фризов
 
 Добавьте `-NetTrace` в параметры запуска Steam обоих игроков. Его можно использовать отдельно или вместе с остальными параметрами мода. После игры пришлите с обоих ПК последние папки из `tools/IsaacNetDiag/net-trace`. Успешный запуск отмечается строкой `net_trace_ready` в `log.txt`.
 
 По номеру кадра и поколению забега можно сопоставить упаковку кадра, результат передачи сетевому слою, получение и итог обработки. `wait_input` отмечает, какого игрока ждёт симуляция, а `has_frame` показывает, есть ли нужный кадр в его буфере. `input_processed` с `result=0` означает, что кадр не был добавлен при этом вызове. Например, игра могла получить дубликат или отложить кадр. `trace_rows_lost` отмечает пропуск строк самой диагностики. Для каждой сессии хранятся два файла по 64 МиБ с циклической перезаписью. В них нет SteamID, IP-адресов и содержимого ввода.
+
+**`-WireTrace`** включает `-NetTrace` и запрашивает разрешение Windows на захват через PktMon при первом онлайновом забеге. Закройте игру штатно, чтобы захват сохранился как `network.pcapng` в папке NetTrace этого запуска. Запись кольцевая, до 128 МиБ и до трёх часов. `capture-status.txt` содержит статус PktMon, `markers.tsv` отмечает начало, конец и появление портов вне фильтра. Захват содержит сетевые адреса и начало UDP-данных. Для диагностики передавайте папки обоих игроков приватно.
+
+**`-UdpProbe=АДРЕС:33123`** включает `-NetTrace` и отправляет 30 тестовых UDP-сообщений в секунду на указанный IPv4-адрес. Разрешение Windows для этого параметра не нужно. `udp-probe.tsv` хранит RTT и тайм-ауты после 1,5 с. Сверка с `probe-server.tsv` по `session` и `sequence` показывает, дошёл ли запрос до VDS и отправил ли сервер ответ. Проверка измеряет маршрут до VDS. Steam может использовать другой маршрут.
+
+На VDS с Python 3.8+ подготовьте общий ключ и запустите сервер из папки с `udp_probe_server.py`.
+
+```sh
+umask 077
+python3 -c 'import secrets; print(secrets.token_hex(32))' > probe-key.txt
+python3 udp_probe_server.py --port 33123 --key-file probe-key.txt
+```
+
+Разрешите входящий UDP на выбранный порт VDS. Поместите тот же ключ на обоих ПК в `BetterCoop/diagnostics/probe-key.txt`. Храните ключ приватно. Для совместной проверки укажите в Steam `-WireTrace -UdpProbe=АДРЕС:33123` у обоих игроков вместе с обычными параметрами запуска. Часы VDS и компьютеров должны расходиться менее чем на две минуты. Используйте скрипт сервера из текущего архива, чтобы оба клиента могли отправлять пробы на полной частоте.
+
+Для проверки без игры запустите `BetterCoop/diagnostics/udp_probe_client.py` на Windows или Linux с Python 3.8+. Используйте тот же IPv4-адрес VDS и ключ. Команда ниже запускается из папки со скриптом и ключом.
+
+```sh
+python3 udp_probe_client.py 192.0.2.10 --port 33123 --seconds 60
+```
+
+В PowerShell используйте `py -3` вместо `python3`. Клиент печатает сводку RTT и тайм-аутов, а также путь к отдельному TSV. Для сравнения запустите тесты одновременно.
 
 ### Как вернуться на том же этаже
 
@@ -118,11 +144,37 @@ The fix is enabled by default. Add `-DisableHatTrickOnline` to the Steam launch 
 
 After a finished ranked Online Daily, a win resets the player's loss streak and a loss resets their win streak. `BEST STREAK` updates when the current win streak exceeds the player's personal record. The fix is enabled by default and runs on each client when the new result is merged into their save.
 
+### Two Forgotten players in co-op
+
+When both Forgotten players are in Soul form, the first player switching back can move the second player's bone body. By default, Better Coop limits the teleport to the bone body of the player who switched. Both players should use the same build and fix setting. Add `-DisableForgottenSoulFix` to the Steam launch options to turn it off. Look for `forgotten_soul_fix_ready` or `forgotten_soul_fix_disabled` in `log.txt`.
+
 ### Diagnosing freezes
 
 Add `-NetTrace` to both players' Steam launch options. It works on its own or alongside the other flags. After playing, collect the latest folders from `tools/IsaacNetDiag/net-trace` on both PCs. `net_trace_ready` in `log.txt` confirms that tracing started.
 
 Use the frame and run generation to match serialization, the result of handing the message to the network backend, dequeueing, and processing. `wait_input` shows which player the simulation is waiting for, and `has_frame` shows whether that player's buffer contains the requested frame. `input_processed` with `result=0` means the frame was not inserted on that call. The game may have seen a duplicate or deferred the frame. `trace_rows_lost` reports missing diagnostic rows. Each session retains two rotating 64 MiB files. They contain no Steam IDs, IP addresses, or raw player input.
+
+**`-WireTrace`** enables `-NetTrace` and requests Windows elevation for PktMon capture when the first online run starts. Exit the game normally to save `network.pcapng` in that launch's NetTrace folder. The capture uses a 128 MiB ring and runs for up to three hours. See `capture-status.txt` for PktMon status and `markers.tsv` for capture boundaries and ports outside the filter. Captures contain network addresses and the beginning of UDP payloads. Share both players' folders privately.
+
+**`-UdpProbe=ADDRESS:33123`** enables `-NetTrace` and sends 30 authenticated UDP probes per second to the specified IPv4 address. This option requires no elevation. See `udp-probe.tsv` for round-trip times and 1.5-second timeouts. Match `session` and `sequence` against `probe-server.tsv` to see whether the request reached the server and whether it sent a reply. This measures the route to the probe server. Steam may use a different route.
+
+On a server you control, use Python 3.8+ and run these commands from the directory containing `udp_probe_server.py`.
+
+```sh
+umask 077
+python3 -c 'import secrets; print(secrets.token_hex(32))' > probe-key.txt
+python3 udp_probe_server.py --port 33123 --key-file probe-key.txt
+```
+
+Allow inbound UDP on that server port. Place the same key in `BetterCoop/diagnostics/probe-key.txt` on both PCs and keep it private. Both players can add `-WireTrace -UdpProbe=ADDRESS:33123` alongside their normal Steam launch options. Keep the server and client clocks within two minutes of each other. Use the server script from the current archive so both clients can probe at full rate.
+
+To run the probe without the game, use `BetterCoop/diagnostics/udp_probe_client.py` on Windows or Linux with Python 3.8+. Use the same server IPv4 address and key. Run the command from the directory containing the script and the key.
+
+```sh
+python3 udp_probe_client.py 192.0.2.10 --port 33123 --seconds 60
+```
+
+In PowerShell, use `py -3` in place of `python3`. The client prints latency and timeout statistics and the path to a separate TSV. Run the tests at the same time for comparison.
 
 ### Rejoining on the same floor
 

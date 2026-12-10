@@ -1,6 +1,4 @@
-// Loads the current room-rejoin hooks into an already running isaac-ng.exe.
-// Every call site the old winmm.dll redirected is taken over, so the old
-// room-rejoin hooks stop running. Online checkpoint hooks stay with the old DLL.
+// Applies a hotfix while the affected game threads are stopped.
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <tlhelp32.h>
@@ -8,9 +6,13 @@
 #include <cwchar>
 #include "../game_build.h"
 
+#if defined(BETTERCOOP_FORGOTTEN_HOTFIX)
+bool EnableForgottenSoulFix(uintptr_t image);
+#else
 using OnlineEvent = void (*)(uint64_t, const char*, const char*, unsigned, int, int);
 bool EnableRoomRejoin(OnlineEvent logger, bool replaceExisting);
 void SetRoomRejoinLogger(OnlineEvent logger);
+#endif
 
 namespace {
 
@@ -20,7 +22,9 @@ constexpr DWORD MaxThreads = 512;
 DWORD threadIds[MaxThreads];
 HANDLE threads[MaxThreads];
 
+#if !defined(BETTERCOOP_FORGOTTEN_HOTFIX)
 void SilentEvent(uint64_t, const char*, const char*, unsigned, int, int) {}
+#endif
 
 void GameLogEvent(uint64_t peer, const char* event, const char* reason, unsigned frame, int from, int to) {
     const auto log = reinterpret_cast<GameLog>(
@@ -53,6 +57,9 @@ DWORD WINAPI Install(void*) {
         }
     }
     CloseHandle(snapshot);
+    if (count == MaxThreads) {
+        return 2;
+    }
     DWORD opened = 0;
     for (DWORD i = 0; i < count; ++i) {
         if (const HANDLE thread = OpenThread(THREAD_SUSPEND_RESUME, FALSE, threadIds[i])) {
@@ -66,7 +73,12 @@ DWORD WINAPI Install(void*) {
             break;
         }
     }
-    const bool installed = opened == count && suspended == opened && EnableRoomRejoin(SilentEvent, true);
+    const bool frozen = opened == count && suspended == opened;
+#if defined(BETTERCOOP_FORGOTTEN_HOTFIX)
+    const bool installed = frozen && EnableForgottenSoulFix(image);
+#else
+    const bool installed = frozen && EnableRoomRejoin(SilentEvent, true);
+#endif
     for (DWORD i = 0; i < suspended; ++i) {
         ResumeThread(threads[i]);
     }
@@ -74,13 +86,20 @@ DWORD WINAPI Install(void*) {
         CloseHandle(threads[i]);
     }
 
+#if defined(BETTERCOOP_FORGOTTEN_HOTFIX)
+    GameLogEvent(0, installed ? "forgotten_soul_fix_hotfix_ready" : "forgotten_soul_fix_hotfix_unavailable",
+                 !frozen ? "suspend_threads" : installed ? "own_bone_body" : "unexpected_teleport_bytes",
+                 0, -1, -1);
+    return installed ? 0 : 3;
+#else
     if (!installed) {
         GameLogEvent(0, "room_rejoin_unavailable",
-                     suspended == count ? "patch_call" : "suspend_threads", 0, -1, -1);
+                     frozen ? "patch_call" : "suspend_threads", 0, -1, -1);
         return 3;
     }
     SetRoomRejoinLogger(GameLogEvent);
     return 0;
+#endif
 }
 
 }

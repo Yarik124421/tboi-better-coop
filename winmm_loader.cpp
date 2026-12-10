@@ -11,8 +11,10 @@
 
 using OnlineEvent = void (*)(uint64_t, const char*, const char*, unsigned, int, int);
 bool EnableRoomRejoin(OnlineEvent logger, bool replaceExisting);
-const char* EnableNetTrace(uintptr_t gameImage);
+const char* EnableNetTrace(uintptr_t gameImage, const wchar_t* gameFile, bool wireTrace,
+                           const std::wstring& udpProbe);
 bool EnableHatTrickOnline(uintptr_t gameImage);
+bool EnableForgottenSoulFix(uintptr_t gameImage);
 bool EnableDailyStreakFix(uintptr_t gameImage, OnlineEvent logger);
 void EnableOnlineCheckpoint(OnlineEvent logger, bool resume);
 bool EnableLocalization(uintptr_t image, const wchar_t* gamePath, std::wstring_view forcedLocale);
@@ -47,8 +49,11 @@ struct LaunchOptions {
     bool saveOnline;
     bool resumeOnline;
     bool netTrace;
+    bool wireTrace;
+    bool disableForgottenSoulFix;
     bool disableHatTrickOnline;
     std::wstring language;
+    std::wstring udpProbe;
 };
 
 LaunchOptions ParseLaunchOptions(int count, wchar_t* const* arguments) {
@@ -59,6 +64,11 @@ LaunchOptions ParseLaunchOptions(int count, wchar_t* const* arguments) {
         options.saveOnline |= _wcsicmp(arg, L"-SaveOnline") == 0;
         options.resumeOnline |= _wcsicmp(arg, L"-ResumeOnline") == 0;
         options.netTrace |= _wcsicmp(arg, L"-NetTrace") == 0;
+        options.wireTrace |= _wcsicmp(arg, L"-WireTrace") == 0;
+        options.disableForgottenSoulFix |= _wcsicmp(arg, L"-DisableForgottenSoulFix") == 0;
+        if (_wcsnicmp(arg, L"-UdpProbe=", 10) == 0) {
+            options.udpProbe = arg + 10;
+        }
         options.disableHatTrickOnline |= _wcsicmp(arg, L"-DisableHatTrickOnline") == 0;
         if (_wcsnicmp(arg, L"-Language=", 10) == 0) {
             options.language = arg + 10;
@@ -103,6 +113,13 @@ BOOL CALLBACK InitializeFeatures(PINIT_ONCE, PVOID, PVOID*) {
     if (options.roomRejoin) {
         EnableRoomRejoin(GameLogEvent, false);
     }
+    if (options.disableForgottenSoulFix) {
+        GameLogEvent(0, "forgotten_soul_fix_disabled", "launch_option", 0, -1, -1);
+    } else {
+        const bool enabled = EnableForgottenSoulFix(image);
+        GameLogEvent(0, enabled ? "forgotten_soul_fix_ready" : "forgotten_soul_fix_unavailable",
+                     enabled ? "own_bone_body" : "unexpected_teleport_bytes", 0, -1, -1);
+    }
     const bool dailyStreakEnabled = EnableDailyStreakFix(image, GameLogEvent);
     GameLogEvent(0, dailyStreakEnabled ? "daily_streak_ready" : "daily_streak_unavailable",
                  dailyStreakEnabled ? "shared_progress_merge" : "unexpected_merge_bytes", 0, -1, -1);
@@ -111,8 +128,8 @@ BOOL CALLBACK InitializeFeatures(PINIT_ONCE, PVOID, PVOID*) {
         GameLogEvent(0, enabled ? "hat_trick_online_ready" : "hat_trick_online_unavailable",
                      enabled ? "online_win_streak" : "unexpected_call_bytes", 0, -1, -1);
     }
-    if (options.netTrace) {
-        const char* failure = EnableNetTrace(image);
+    if (options.netTrace || options.wireTrace || !options.udpProbe.empty()) {
+        const char* failure = EnableNetTrace(image, path, options.wireTrace, options.udpProbe);
         GameLogEvent(0, failure ? "net_trace_unavailable" : "net_trace_ready",
                      failure ? failure : "tools/IsaacNetDiag/net-trace", 0, -1, -1);
     }

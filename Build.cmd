@@ -13,7 +13,7 @@ if errorlevel 1 exit /b 1
 pushd "%~dp0"
 if errorlevel 1 exit /b 1
 if not exist build mkdir build
-cl /nologo /std:c++17 /utf-8 /O2 /MT /W4 /EHsc /LD /Fo:build\ winmm_loader.cpp room_rejoin.cpp online_checkpoint.cpp net_trace.cpp hat_trick_online.cpp daily_streak.cpp localization.cpp eid_descriptions.cpp /link /DEF:winmm.def /OUT:build\winmm.dll /IMPLIB:build\winmm.lib user32.lib shell32.lib bcrypt.lib ole32.lib shlwapi.lib xmllite.lib
+cl /nologo /std:c++17 /utf-8 /O2 /MT /W4 /EHsc /LD /Fo:build\ winmm_loader.cpp room_rejoin.cpp online_checkpoint.cpp net_trace.cpp net_diagnostics.cpp hat_trick_online.cpp daily_streak.cpp forgotten_soul.cpp localization.cpp eid_descriptions.cpp /link /DEF:winmm.def /OUT:build\winmm.dll /IMPLIB:build\winmm.lib user32.lib shell32.lib bcrypt.lib ole32.lib shlwapi.lib xmllite.lib ws2_32.lib
 set "COOP_BUILD_EXIT=%ERRORLEVEL%"
 popd
 exit /b %COOP_BUILD_EXIT%
